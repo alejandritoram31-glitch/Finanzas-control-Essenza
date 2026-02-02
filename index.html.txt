@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanzas Farmacia</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f4f6f8;
+  margin:0;
+  padding:15px;
+}
+h1{text-align:center}
+.card{
+  background:#fff;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:15px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1)
+}
+label{font-weight:bold;display:block;margin-top:10px}
+input,select{
+  width:100%;
+  padding:8px;
+  margin-top:5px;
+  border-radius:5px;
+  border:1px solid #ccc
+}
+button{
+  width:100%;
+  padding:12px;
+  background:#2e7d32;
+  color:#fff;
+  border:none;
+  border-radius:8px;
+  font-size:16px;
+  margin-top:15px
+}
+.alert{font-weight:bold;margin-top:10px}
+canvas{margin-top:20px}
+</style>
+</head>
+
+<body>
+
+<h1>📊 Finanzas Farmacia</h1>
+
+<div class="card">
+<label>Periodo</label>
+<select id="periodo">
+  <option value="mensual">Mensual</option>
+  <option value="bimestral">Bimestral</option>
+</select>
+
+<label>Mes / Periodo</label>
+<input type="month" id="mes">
+
+<label>Ingresos</label>
+<input type="number" id="ingresos">
+
+<label>Gastos</label>
+<input type="number" id="gastos">
+</div>
+
+<div class="card">
+<h3>Porcentajes</h3>
+
+<label>Reinversión (%)</label>
+<input type="number" id="reinversion" value="60">
+
+<label>Fondo libre (%)</label>
+<input type="number" id="libre" value="30">
+
+<label>Ahorro (%)</label>
+<input type="number" id="ahorro" value="10">
+</div>
+
+<button onclick="guardar()">Guardar y analizar</button>
+
+<div class="card">
+<div id="resumen"></div>
+<div class="alert" id="sugerencia"></div>
+</div>
+
+<div class="card">
+<canvas id="graficaDinero"></canvas>
+</div>
+
+<script>
+let chart;
+
+function guardar(){
+  const mes=document.getElementById("mes").value;
+  const ingresos=Number(ingresosInput.value);
+  const gastos=Number(gastosInput.value);
+
+  if(!mes) return alert("Selecciona un periodo");
+
+  const reinvPct=Number(reinversion.value);
+  const librePct=Number(libre.value);
+  const ahorroPct=Number(ahorro.value);
+
+  const utilidad=ingresos-gastos;
+
+  const data={
+    ingresos,
+    gastos,
+    utilidad,
+    reinversion: utilidad*reinvPct/100,
+    libre: utilidad*librePct/100,
+    ahorro: utilidad*ahorroPct/100
+  };
+
+  localStorage.setItem(mes,JSON.stringify(data));
+  analizar(data);
+  graficar(data);
+}
+
+function analizar(d){
+  resumen.innerHTML=`
+  💵 Utilidad: $${d.utilidad.toFixed(2)}<br>
+  🔁 Reinvertir: $${d.reinversion.toFixed(2)}<br>
+  💰 Libre: $${d.libre.toFixed(2)}<br>
+  🛟 Ahorro: $${d.ahorro.toFixed(2)}
+  `;
+
+  let msg="🟢 Finanzas sanas";
+  if(d.utilidad<=0) msg="🔴 No hay ganancia, no retires dinero";
+  else if(d.reinversion/d.utilidad<0.5) msg="🟠 Reinversión baja, riesgo de inventario";
+  else if(d.utilidad/d.ingresos<0.15) msg="🟠 Margen bajo, revisa precios o gastos";
+
+  sugerencia.innerHTML=msg;
+}
+
+function graficar(d){
+  if(chart) chart.destroy();
+  chart=new Chart(graficaDinero,{
+    type:"doughnut",
+    data:{
+      labels:["Reinversión","Fondo libre","Ahorro"],
+      datasets:[{
+        data:[d.reinversion,d.libre,d.ahorro]
+      }]
+    }
+  });
+}
+</script>
+
+</body>
+</html>
